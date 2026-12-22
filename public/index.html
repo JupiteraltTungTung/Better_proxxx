@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jupiter Gateway</title>
+  <style>
+    :root {
+      --bg-dark: #1a110a;
+      --card-bg: #261910;
+      --orange: #e67e22;
+      --tan: #e0c39f;
+      --white: #fdfaf6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #3b2210 0%, var(--bg-dark) 75%);
+      color: var(--white);
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card-bg);
+      border: 1px solid rgba(224, 195, 159, 0.25);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      color: var(--orange);
+      letter-spacing: 0.5px;
+    }
+    p {
+      margin: 0 0 24px;
+      color: var(--tan);
+      font-size: 0.95rem;
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(224, 195, 159, 0.35);
+      background: #140d08;
+      color: var(--white);
+      font-size: 1rem;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--orange);
+    }
+    button {
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: none;
+      background: var(--orange);
+      color: var(--white);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+    .secondary {
+      background: transparent;
+      border: 1px solid var(--tan);
+      color: var(--tan);
+      width: 100%;
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Jupiter Gateway</h1>
+    <p>Enter a URL or search term to launch through the proxy.</p>
+    <form id="proxyForm" class="input-group">
+      <input id="urlInput" type="text" placeholder="example.com or search query" required autocomplete="off" />
+      <button type="submit">Launch</button>
+    </form>
+    <button id="cloakBtn" class="secondary">Open in Cloaked about:blank Tab</button>
+  </div>
+
+  <script>
+    function toBase64Url(str) {
+      return btoa(unescape(encodeURIComponent(str)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    }
+
+    function resolveTarget(input) {
+      const trimmed = input.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed.includes('.') && !trimmed.includes(' ')) return 'https://' + trimmed;
+      return 'https://duckduckgo.com/?q=' + encodeURIComponent(trimmed);
+    }
+
+    document.getElementById('proxyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const target = resolveTarget(document.getElementById('urlInput').value);
+      window.location.href = '/go/' + toBase64Url(target);
+    });
+
+    document.getElementById('cloakBtn').addEventListener('click', () => {
+      const input = document.getElementById('urlInput').value.trim();
+      const targetUrl = input ? window.location.origin + '/go/' + toBase64Url(resolveTarget(input)) : window.location.href;
+      const win = window.open('about:blank', '_blank');
+      if (!win) return alert('Popup blocked! Allow popups to use about:blank cloak.');
+      win.document.body.style.margin = '0';
+      win.document.body.style.height = '100vh';
+      const iframe = win.document.createElement('iframe');
+      iframe.style.border = 'none';
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.src = targetUrl;
+      win.document.body.appendChild(iframe);
+    });
+  </script>
+</body>
+</html>
